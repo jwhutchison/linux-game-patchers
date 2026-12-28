@@ -7,6 +7,9 @@ Download `sekiropatcher`, make it executable with `chmod +x`, and see the
 [README](https://github.com/jwhutchison/linux-game-patchers/blob/main/sekiro/README.md) for how to use it. It is a single
 file without dependencies, for any 64-bit x86 Linux.
 
+All options were tested in the current version of the game on Steam. After using `--resolution`, select the new resolution in
+the settings of the game.
+
 ## Changes since MemoryFatigue 2.1.0
 
 - If anything that you asked for doesn't fit the game, nothing is changed. Before, some of it could be

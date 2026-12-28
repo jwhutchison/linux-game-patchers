@@ -13,7 +13,7 @@ With a mod loader that uses `dinput8.dll`:
 | Option | |
 |---|---|
 | `-f`, `--fps` | Maximum frame rate, from 30 to 300 |
-| `-r`, `--resolution` | Replaces 1920x1080, or 1280x720 if the width is less than 1920. Then choose that one in the settings of the game. Also works for ultrawide |
+| `-r`, `--resolution` | Adds a resolution, like 3440x1440, also for ultrawide. Then select it in the settings of the game. It takes the place of 1920x1080 in the list, or 1280x720 if the width is less than 1920 |
 | `-c`, `--no-camera-reset` | Don't move the camera to the center when locking on without a target |
 | `-a`, `--autoloot` | Pick up loot without holding the button |
 
