@@ -1,0 +1,27 @@
+add_executable(test_sekiro test_sekiro.cpp)
+target_include_directories(test_sekiro PRIVATE ../sekiro ${memoryfatigue_SOURCE_DIR}/tests)
+target_link_libraries(test_sekiro PRIVATE common)
+if(PATCHERS_STATIC)
+    target_link_options(test_sekiro PRIVATE -static)
+endif()
+add_test(NAME sekiro COMMAND test_sekiro)
+
+# Only options that are refused, because others would look for the real game
+function(add_refused_test name message)
+    add_test(NAME options_${name} COMMAND sekiro ${ARGN})
+    set_tests_properties(options_${name} PROPERTIES PASS_REGULAR_EXPRESSION "${message}")
+endfunction()
+
+add_refused_test(nothing "Nothing to do")
+add_refused_test(fps_low "between 30 and 300" --fps 29)
+add_refused_test(fps_high "between 30 and 300" --fps 301)
+add_refused_test(fps_text "Couldn't read" --fps fast)
+add_refused_test(resolution "Invalid resolution '3440'" --resolution 3440)
+add_refused_test(resolution_rest "Invalid resolution" --resolution 3440x1440p)
+add_refused_test(resolution_negative "Invalid resolution" --resolution -1920x1080)
+add_refused_test(timeout "Can't be negative" --autoloot --timeout -1)
+add_test(NAME options_version COMMAND sekiro --version)
+set_tests_properties(options_version PROPERTIES PASS_REGULAR_EXPRESSION "${PROJECT_VERSION}")
+
+get_property(names DIRECTORY PROPERTY TESTS)
+set_tests_properties(${names} PROPERTIES TIMEOUT 60)

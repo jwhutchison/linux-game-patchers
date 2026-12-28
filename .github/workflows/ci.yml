@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  # The files that are released. Built for every push, so that problems are found before making a release
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: cmake -S . -B build -DCMAKE_CXX_COMPILER=g++-14 -DPATCHERS_STATIC=ON
+      - run: cmake --build build -j
+      - run: ctest --test-dir build -j --output-on-failure
+      - name: Collect files
+        run: |
+          mkdir dist
+          cp build/bin/*patcher dist/
+          cd dist
+          for file in *; do
+            if readelf -lW $file | grep -E 'INTERP|DYNAMIC'; then echo "$file is not static"; exit 1; fi
+          done
+          sha256sum * | tee ../SHA256SUMS
+          mv ../SHA256SUMS .
+      - name: Check that the release notes are for this version
+        run: dist/sekiropatcher --version | grep -F "version: $(head -1 RELEASE_NOTES.md | cut -c3-)"
+      - name: Run on old and unusual distributions
+        run: |
+          for image in centos:7 debian:9 alpine:latest; do
+            echo "== $image"
+            docker run --rm -v "$PWD/dist:/dist:ro" $image sh -ec 'for file in /dist/*patcher; do $file --version; done'
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: patchers
+          path: dist/
+          if-no-files-found: error
+
+  draft-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: patchers
+          path: dist
+      - name: Check that the version matches the tag
+        run: |
+          chmod +x dist/sekiropatcher
+          dist/sekiropatcher --version | grep -F "version: ${GITHUB_REF_NAME#v}"
+          cd dist && sha256sum -c SHA256SUMS
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tail -n +2 RELEASE_NOTES.md > notes.md # without the title
+          gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
